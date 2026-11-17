@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, Navigate, useParams, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, BarChart2, ExternalLink, Package, Calendar, Users, LogOut, Plus, ArrowLeft, Save, X, List, Search, Upload, Film, Image, Check, Pencil, Trash2, Eye, Tag, Edit, FileText, Printer, GripVertical, Menu, ShoppingBag } from 'lucide-react';
+import { LayoutDashboard, BarChart2, ExternalLink, Package, Calendar, Users, LogOut, Plus, ArrowLeft, Save, X, List, Search, Upload, Film, Image, Check, Pencil, Trash2, Eye, Tag, Edit, FileText, Printer, GripVertical, Menu, ShoppingBag, MessageCircleQuestion } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import CategoryContext from '../context/CategoryContext';
 import { useContext } from 'react';
@@ -10,6 +10,7 @@ import SalesTab from '../components/admin/sales/SalesTab';
 import MonthlyBookingAnalytics from '../components/admin/analytics/MonthlyBookingAnalytics';
 import AnalyticsTab from '../components/admin/analytics/AnalyticsTab';
 import JewelScheduleSearch from '../components/admin/JewelScheduleSearch';
+import QnATab from '../components/admin/qna/QnATab';
 
 const AdminDashboard = ({ initialTab, isNewBooking }) => {
   const { user, logout, token } = useAuth();
@@ -27,7 +28,8 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
     categories: '/admin/categories',
     types: '/admin/jewellery-types',
     sales: '/admin/sales',
-    analytics: '/admin/analytics'
+    analytics: '/admin/analytics',
+    qna: '/admin/qna'
   };
 
   const ROUTE_TO_TAB = {
@@ -40,7 +42,8 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
     types: 'types',
     'jewellery-types': 'types',
     sales: 'sales',
-    analytics: 'analytics'
+    analytics: 'analytics',
+    qna: 'qna'
   };
 
   const resolveTabFromUrl = () => {
@@ -1214,6 +1217,13 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === 'sales' ? 'bg-[#FFF8F3] text-[#B07A85]' : 'text-gray-600 hover:bg-gray-50'}`}
             >
               <ShoppingBag size={20} /> Sales
+            </Link>
+            <Link 
+              to="/admin/qna"
+              onClick={() => { setShowAddForm(false); setIsMobileMenuOpen(false); }}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === 'qna' ? 'bg-[#FFF8F3] text-[#B07A85]' : 'text-gray-600 hover:bg-gray-50'}`}
+            >
+              <MessageCircleQuestion size={20} /> Q&amp;A
             </Link>
           </nav>
         </div>
@@ -3072,6 +3082,10 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
 
           {activeTab === 'sales' && (
             <SalesTab token={token} />
+          )}
+
+          {activeTab === 'qna' && (
+            <QnATab token={token} />
           )}
 
         </div>

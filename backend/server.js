@@ -89,6 +89,7 @@ app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/categories', require('./routes/category'));
 app.use('/api/cart', require('./routes/cart'));
 app.use('/api/payments', require('./routes/paymentRoutes'));
+app.use('/api/qna', require('./routes/qna'));
 
 app.get('/', (req, res) => {
   res.send('Apila Jewels API is running...');
