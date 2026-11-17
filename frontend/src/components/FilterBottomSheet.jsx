@@ -23,6 +23,7 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
   const [localFilters, setLocalFilters] = useState({
     Colour: [],
     Type: [],
+    BangleSubtype: [],
     Price: [],
     Occasion: [],
     Category: [],
@@ -30,6 +31,7 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
     StoneColour: [],
     AccessoryType: []
   });
+  const [banglesDropdownOpen, setBanglesDropdownOpen] = useState(false);
 
   // Sync local state when modal opens
   useEffect(() => {
@@ -37,6 +39,7 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
       setLocalFilters({
         Colour: initialFilters.Colour || [],
         Type: initialFilters.Type || [],
+        BangleSubtype: initialFilters.BangleSubtype || [],
         Price: initialFilters.Price || [],
         Occasion: initialFilters.Occasion || [],
         Category: initialFilters.Category || [],
@@ -76,6 +79,7 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
     setLocalFilters({
       Colour: [],
       Type: [],
+      BangleSubtype: [],
       Price: [],
       Occasion: [],
       Category: [],
@@ -195,6 +199,51 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
                             {options.map((option) => {
                               const isChecked = localFilters[section]?.includes(option);
                               const displayOption = option === 'victorian-moissinate' ? 'Victorian & Mossianate' : option;
+                              const isBangles = section === 'Type' && option.toLowerCase() === 'bangles';
+
+                              if (isBangles) {
+                                return (
+                                  <div key={option} className="flex flex-col gap-2">
+                                    <div className="flex items-center justify-between">
+                                      <FilterCheckbox
+                                        label={displayOption}
+                                        isChecked={isChecked}
+                                        onChange={() => handleCheckboxChange(section, option)}
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setBanglesDropdownOpen(prev => !prev);
+                                        }}
+                                        className="p-1 focus:outline-none"
+                                        style={{
+                                          transform: banglesDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                                          transition: 'transform 0.2s ease'
+                                        }}
+                                        aria-label="Toggle Bangles Subtypes"
+                                      >
+                                        <svg width="12" height="7" viewBox="0 0 12 7" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-black">
+                                          <path d="M1 1L6 6L11 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                      </button>
+                                    </div>
+                                    {banglesDropdownOpen && (
+                                      <div className="pl-6 flex flex-col gap-3 py-1">
+                                        {['GOLD', 'AD'].map((sub) => (
+                                          <FilterCheckbox
+                                            key={sub}
+                                            label={sub}
+                                            isChecked={localFilters.BangleSubtype?.includes(sub)}
+                                            onChange={() => handleCheckboxChange('BangleSubtype', sub)}
+                                          />
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              }
+
                               return (
                                 <FilterCheckbox
                                   key={option}

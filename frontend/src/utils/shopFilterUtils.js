@@ -1,4 +1,4 @@
-export const FILTER_KEYS = ['Category', 'Type', 'Occasion', 'Price', 'Colour', 'StoneName', 'StoneColour', 'Stone', 'AccessoryType'];
+export const FILTER_KEYS = ['Category', 'Type', 'BangleSubtype', 'Occasion', 'Price', 'Colour', 'StoneName', 'StoneColour', 'Stone', 'AccessoryType'];
 
 export const filtersFromParams = (params) => {
   const result = {};
@@ -42,7 +42,7 @@ export const bootstrapFromLegacyParams = (searchParams, categories) => {
     'bracelets': 'Accessories'
   };
 
-  const filters = { Category: [], Type: [], Occasion: [], Price: [], Colour: [], StoneName: [], StoneColour: [], Stone: [], AccessoryType: [] };
+  const filters = { Category: [], Type: [], BangleSubtype: [], Occasion: [], Price: [], Colour: [], StoneName: [], StoneColour: [], Stone: [], AccessoryType: [] };
 
   if (occasionParam) {
     const norm = occasionParam.toLowerCase();

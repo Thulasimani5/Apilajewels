@@ -74,7 +74,9 @@ export function useMobileShopProducts() {
     const hasAccessoriesTypeFilter = activeFilters.Type?.some(t => t.toLowerCase() === 'accessories');
     const hasAccessorySubtypeFilter = activeFilters.AccessoryType?.length > 0;
     const showAccessories = hasAccessoriesTypeFilter || hasAccessorySubtypeFilter;
-    const hasBanglesFilter = activeFilters.Type?.some(t => t?.toLowerCase() === 'bangles') ||
+    const hasBangleSubtypeFilter = activeFilters.BangleSubtype?.length > 0;
+    const hasBanglesFilter = hasBangleSubtypeFilter ||
+      activeFilters.Type?.some(t => t?.toLowerCase() === 'bangles') ||
       activeFilters.Category?.some(c => c?.toLowerCase() === 'bangles');
 
     return products.filter((product) => {
@@ -93,10 +95,48 @@ export function useMobileShopProducts() {
         if (isAccessory) return false;
       }
 
+      const isBangle = types.some(t => t?.toLowerCase() === 'bangles') ||
+        categories.some(c => c?.toLowerCase() === 'bangles');
+
       if (!hasBanglesFilter) {
-        const isBangle = types.some(t => t?.toLowerCase() === 'bangles') ||
-          categories.some(c => c?.toLowerCase() === 'bangles');
         if (isBangle) return false;
+      }
+
+      // If BangleSubtype filter is active (e.g. 'Gold', 'AD'), match bangles with that subtype
+      if (hasBangleSubtypeFilter) {
+        if (!isBangle) return false;
+        const pSubtype = (product.bangleSubtype || '').toLowerCase();
+        const pCats = categories.map(c => (c || '').toLowerCase());
+        const pName = (product.name || '').toLowerCase();
+        const pDesc = (product.description || '').toLowerCase();
+        const pCol = (product.colour || '').toLowerCase();
+        const pStone = Array.isArray(product.stoneName) ? product.stoneName.map(s => (s || '').toLowerCase()) : [(product.stoneName || '').toLowerCase()];
+
+        const matchesSubtype = activeFilters.BangleSubtype.some(sub => {
+          const s = sub.toLowerCase();
+          if (s === 'gold') {
+            return (
+              pSubtype === 'gold' ||
+              pCats.some(c => c.includes('gold') || c.includes('antique') || c.includes('temple')) ||
+              pCol.includes('gold') ||
+              pName.includes('gold') ||
+              pDesc.includes('gold')
+            );
+          }
+          if (s === 'ad') {
+            return (
+              pSubtype === 'ad' ||
+              pCats.some(c => c.includes('ad') || c.includes('american diamond') || c.includes('diamond')) ||
+              pStone.some(st => st.includes('ad') || st.includes('diamond')) ||
+              pName.includes('ad ') || pName.includes('ad-') || pName.includes(' ad') || pName.includes('american diamond') ||
+              pDesc.includes('ad') || pDesc.includes('american diamond')
+            );
+          }
+          return pSubtype === s;
+        });
+
+        if (!matchesSubtype) return false;
+        return true;
       }
 
       if (activeFilters.Category.length > 0) {

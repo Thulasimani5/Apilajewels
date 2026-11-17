@@ -144,18 +144,70 @@ const FilterSidebar = ({ activeFilters, onFilterChange, products = [] }) => {
     (sum, arr) => sum + (arr?.length || 0), 0
   );
 
+  const [banglesDropdownOpen, setBanglesDropdownOpen] = useState(false);
+
   /* ── Render a standard filter section ── */
   const renderSection = (title, sectionKey, options, defaultOpen = false) => (
     <FilterSection title={title} defaultOpen={defaultOpen || (activeFilters[sectionKey]?.length > 0)}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {options.map(option => (
-          <CheckboxItem
-            key={option}
-            label={option}
-            checked={activeFilters[sectionKey]?.includes(option) || false}
-            onChange={() => toggleFilter(sectionKey, option)}
-          />
-        ))}
+        {options.map(option => {
+          const isBangles = sectionKey === 'Type' && option.toLowerCase() === 'bangles';
+          if (isBangles) {
+            return (
+              <div key={option} style={{ display: 'flex', flexDirection: 'column' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <CheckboxItem
+                    label={option}
+                    checked={activeFilters[sectionKey]?.includes(option) || false}
+                    onChange={() => toggleFilter(sectionKey, option)}
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setBanglesDropdownOpen(prev => !prev);
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '4px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transform: banglesDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.2s ease'
+                    }}
+                    aria-label="Toggle Bangles Subtypes"
+                  >
+                    <ChevronDown size={14} color="#888" />
+                  </button>
+                </div>
+                {banglesDropdownOpen && (
+                  <div style={{ paddingLeft: '24px', display: 'flex', flexDirection: 'column' }}>
+                    {['GOLD', 'AD'].map(sub => (
+                      <CheckboxItem
+                        key={sub}
+                        label={sub}
+                        checked={activeFilters.BangleSubtype?.includes(sub) || false}
+                        onChange={() => toggleFilter('BangleSubtype', sub)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          }
+
+          return (
+            <CheckboxItem
+              key={option}
+              label={option}
+              checked={activeFilters[sectionKey]?.includes(option) || false}
+              onChange={() => toggleFilter(sectionKey, option)}
+            />
+          );
+        })}
       </div>
     </FilterSection>
   );

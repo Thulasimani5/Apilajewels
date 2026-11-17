@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 const OCCASION_OPTIONS = ['Bridal Set', 'Bridal Maid', 'Designer', 'Reception', 'Party Wear', 'Small Jewel'];
 const PRICE_OPTIONS = ['Under ₹1000', '₹1000 - ₹2000', '₹2000 - ₹3000', 'Above ₹3000'];
@@ -6,6 +6,7 @@ const COLOR_OPTIONS = ['Gold', 'Silver', 'Rose Gold', 'Emerald Green', 'Ruby Red
 const STONE_COLOR_OPT = ['Clear', 'Blue', 'Pink', 'Red', 'Green', 'Yellow', 'White', 'Gold', 'Various', 'Orange', 'Black', 'Purple'];
 const STONE_OPTIONS = ['Crystal', 'Sapphire', 'Pink Morganite', 'Ruby', 'Emerald', 'Pearl', 'Moissanite Stone', 'AD Stone', 'Kundan', 'Polki Stone', 'Polki Diamond'];
 const ACCESSORY_OPTIONS = ['Hip Belt', 'Ear Rings', 'Matha Patti', 'Tikka', 'Ear Chain', 'Ring', 'Ring Bracelet', 'Hair Accessories', 'Bracelet', 'Others'];
+const BANGLE_OPTIONS = ['GOLD', 'AD'];
 
 const FilterIcon = () => (
   <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -33,18 +34,21 @@ function FilterSection({ title, open, onToggle, children }) {
   );
 }
 
-function FilterItem({ label, checked, onToggle }) {
+function FilterItem({ label, checked, onToggle, extraAction }) {
   return (
-    <label className="shop-filter-item" onClick={onToggle}>
-      <span className={`shop-filter-cb${checked ? ' checked' : ''}`}>
-        {checked && (
-          <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
-            <path d="M1 3l2 2 4-4" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-      </span>
-      <span className="shop-filter-item-text">{label}</span>
-    </label>
+    <div className="shop-filter-item-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+      <label className="shop-filter-item" onClick={onToggle} style={{ flex: 1 }}>
+        <span className={`shop-filter-cb${checked ? ' checked' : ''}`}>
+          {checked && (
+            <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
+              <path d="M1 3l2 2 4-4" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </span>
+        <span className="shop-filter-item-text">{label}</span>
+      </label>
+      {extraAction}
+    </div>
   );
 }
 
@@ -56,6 +60,7 @@ export default function ShopFilterSidebar({
   categoryOptions,
   typeOptions
 }) {
+  const [banglesDropdownOpen, setBanglesDropdownOpen] = useState(false);
   return (
     <aside className="shop-filter-panel">
       <div className="shop-filter-header">
@@ -79,14 +84,66 @@ export default function ShopFilterSidebar({
       <FilterSection title="Jewellery Type" open={open.Type} onToggle={() => setOpen(o => ({ ...o, Type: !o.Type }))}>
         {typeOptions
           .filter(opt => opt.toLowerCase() !== 'accessories')
-          .map(opt => (
-            <FilterItem
-              key={opt}
-              label={opt}
-              checked={activeFilters.Type.includes(opt)}
-              onToggle={() => toggle('Type', opt)}
-            />
-          ))}
+          .map(opt => {
+            const isBangles = opt.toLowerCase() === 'bangles';
+            if (isBangles) {
+              const isChecked = activeFilters.Type?.includes(opt);
+              return (
+                <div key={opt} className="shop-filter-bangles-container">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: '20px' }}>
+                    <FilterItem
+                      label={opt}
+                      checked={isChecked}
+                      onToggle={() => toggle('Type', opt)}
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setBanglesDropdownOpen(prev => !prev);
+                      }}
+                      className="shop-filter-sub-arrow"
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: '6px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transform: banglesDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease'
+                      }}
+                      aria-label="Toggle Bangles Sub-options"
+                    >
+                      <ChevronIcon />
+                    </button>
+                  </div>
+                  {banglesDropdownOpen && (
+                    <div style={{ paddingLeft: '24px' }}>
+                      {BANGLE_OPTIONS.map(sub => (
+                        <FilterItem
+                          key={sub}
+                          label={sub}
+                          checked={activeFilters.BangleSubtype?.includes(sub)}
+                          onToggle={() => toggle('BangleSubtype', sub)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <FilterItem
+                key={opt}
+                label={opt}
+                checked={activeFilters.Type.includes(opt)}
+                onToggle={() => toggle('Type', opt)}
+              />
+            );
+          })}
       </FilterSection>
 
       {/* ACCESSORIES — standalone section */}
