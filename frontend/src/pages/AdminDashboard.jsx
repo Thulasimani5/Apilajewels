@@ -11,6 +11,7 @@ import MonthlyBookingAnalytics from '../components/admin/analytics/MonthlyBookin
 import AnalyticsTab from '../components/admin/analytics/AnalyticsTab';
 import JewelScheduleSearch from '../components/admin/JewelScheduleSearch';
 import QnATab from '../components/admin/qna/QnATab';
+import AdminNotificationBell from '../components/admin/notifications/AdminNotificationBell';
 
 const AdminDashboard = ({ initialTab, isNewBooking }) => {
   const { user, logout, token } = useAuth();
@@ -1259,6 +1260,10 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
             </h1>
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
+            <AdminNotificationBell 
+              bookings={bookings} 
+              onOpenBooking={(b) => handleOpenEditBooking(b)} 
+            />
             <span className="hidden sm:inline text-sm font-medium text-gray-600">Admin User</span>
             <div className="w-8 h-8 rounded-full bg-[#B07A85] text-white flex items-center justify-center font-bold text-sm">A</div>
           </div>
