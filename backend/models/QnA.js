@@ -25,3 +25,4 @@ QnASchema.index({ keyword: 1 });
 QnASchema.index({ question: 'text', keyword: 'text' });
 
 module.exports = mongoose.model('QnA', QnASchema);
+

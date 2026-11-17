@@ -102,6 +102,10 @@ const BookingSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  isCourierPacking: {
+    type: Boolean,
+    default: false
+  },
   notes: {
     type: String,
     default: ''

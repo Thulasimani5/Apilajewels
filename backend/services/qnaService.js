@@ -60,3 +60,4 @@ class QnAService {
 }
 
 module.exports = new QnAService();
+

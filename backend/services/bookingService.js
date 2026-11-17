@@ -92,8 +92,10 @@ class BookingService {
     }
 
     // Financial calculations
-    let calculatedRentalAmount = bookingData.rentalAmount || 0;
-    if (!calculatedRentalAmount && jewelleryIds.length > 0) {
+    let calculatedRentalAmount = bookingData.rentalAmount !== undefined && bookingData.rentalAmount !== null
+      ? parseFloat(bookingData.rentalAmount)
+      : 0;
+    if (bookingData.rentalAmount === undefined && jewelleryIds.length > 0) {
       for (const jId of jewelleryIds) {
         const jewel = await jewelleryRepository.findById(jId);
         if (jewel) {
@@ -134,6 +136,7 @@ class BookingService {
       balanceAmount,
       status: bookingData.status || 'pending',
       paymentStatus: bookingData.paymentStatus || (advancePaid >= totalAmount && totalAmount > 0 ? 'Paid' : advancePaid > 0 ? 'Partial' : 'Pending'),
+      isCourierPacking: Boolean(bookingData.isCourierPacking),
       isManual: bookingData.isManual !== undefined ? bookingData.isManual : true,
       source: bookingData.source || 'manual'
     };

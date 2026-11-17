@@ -17,3 +17,4 @@ router.route('/:id')
   .delete(remove);
 
 module.exports = router;
+

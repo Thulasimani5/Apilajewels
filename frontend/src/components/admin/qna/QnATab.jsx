@@ -12,6 +12,14 @@ const apiFetch = async (path, options = {}, token) => {
       ...(options.headers || {})
     }
   });
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    const text = await res.text();
+    console.error('Non-JSON response from server:', text.slice(0, 300));
+    throw new Error(`Server returned status ${res.status} (${res.statusText || 'HTML response'}). Please check if backend is running.`);
+  }
+
   const json = await res.json();
   if (!res.ok) throw new Error(json.error || 'Request failed');
   return json;
@@ -398,3 +406,4 @@ const QnATab = ({ token }) => {
 };
 
 export default QnATab;
+

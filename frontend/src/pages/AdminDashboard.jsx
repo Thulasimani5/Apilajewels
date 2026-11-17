@@ -109,6 +109,7 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
     depositAmount: 0,
     paymentStatus: 'Pending',
     status: 'pending',
+    isCourierPacking: false,
     notes: '',
     jewelleryIds: [],
     tempJewelleries: []
@@ -305,6 +306,7 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
       depositAmount: 0,
       paymentStatus: 'Pending',
       status: 'pending',
+      isCourierPacking: false,
       notes: '',
       jewelleryIds: [],
       tempJewelleries: []
@@ -371,6 +373,7 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
       depositAmount: b.depositAmount || 0,
       paymentStatus: b.paymentStatus || 'Pending',
       status: b.status || 'pending',
+      isCourierPacking: Boolean(b.isCourierPacking),
       notes: b.notes || '',
       jewelleryIds: bItems.map(item => item._id || item),
       tempJewelleries: bTempItems
@@ -565,6 +568,7 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
           advancePaid,
           balanceAmount,
           depositAmount,
+          isCourierPacking: Boolean(newBookingData.isCourierPacking),
           notes: newBookingData.notes,
           customerDetails: {
             name: newBookingData.customerName,
@@ -597,6 +601,7 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
           depositAmount: 0,
           paymentStatus: 'Pending',
           status: 'pending',
+          isCourierPacking: false,
           notes: '',
           jewelleryIds: [],
           tempJewelleries: []
@@ -2736,7 +2741,14 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
                             title="Click row to edit booking"
                           >
                             <td className="px-4 py-3.5 font-mono text-xs font-bold text-gray-900 group-hover:text-[#B07A85] transition-colors">
-                              {customId}
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span>{customId}</span>
+                                {b.isCourierPacking && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200" title="Pack for Courier">
+                                    📦 Courier
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td className="px-4 py-3.5">
                               <p className="font-semibold text-gray-900">{b.customerDetails?.name || (b.userId?.role !== 'admin' ? b.userId?.name : '') || 'Guest Customer'}</p>
@@ -3868,6 +3880,33 @@ const AdminDashboard = ({ initialTab, isNewBooking }) => {
                     className="w-full px-3.5 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#B07A85]/30 focus:border-[#B07A85]"
                   />
                 </div>
+              </div>
+
+              {/* Courier Packing Checkbox Option */}
+              <div className="flex items-center justify-between p-3.5 bg-amber-50/50 rounded-xl border border-amber-200/70">
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(newBookingData.isCourierPacking)}
+                    onChange={e => {
+                      const checked = e.target.checked;
+                      setNewBookingData(prev => ({ ...prev, isCourierPacking: checked }));
+                    }}
+                    className="w-5 h-5 rounded border-gray-300 text-[#B07A85] focus:ring-[#B07A85] cursor-pointer"
+                  />
+                  <div>
+                    <span className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
+                      📦 Pack for Courier
+                    </span>
+                    <span className="text-xs text-gray-500 block">
+                      Check this if this order needs to be safely packed for courier / shipping dispatch
+                    </span>
+                  </div>
+                </label>
+                <BookingFieldUpdateBtn
+                  fieldKey="isCourierPacking"
+                  onClick={() => handleSaveBookingField('isCourierPacking', { isCourierPacking: Boolean(newBookingData.isCourierPacking) })}
+                />
               </div>
 
               {/* Total & Balance Calculation Summary Box */}
