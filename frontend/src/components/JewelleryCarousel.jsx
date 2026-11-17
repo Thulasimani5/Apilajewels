@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 
 import imgAccessories from '../assets/images/jtype-accessories.jpg';
 import imgBanglesBracelets from '../assets/images/jtype-bangles-bracelets.jpg';
-import imgLongHaram from '../assets/images/E10.jpg';
+import imgLongHaram from '../assets/images/E8.jpg';
 import imgChokerNecklace from '../assets/images/E9.jpg';
 import imgSemiBridal from '../assets/images/E5.jpg';
-import imgFullBridal from '../assets/images/E8.jpg';
+import imgFullBridal from '../assets/images/E10.jpg';
 
 const CAROUSEL = [
   { title: "Full Bridal Set", sub: "Explore Now", img: imgFullBridal, slug: "full-bridal" },
