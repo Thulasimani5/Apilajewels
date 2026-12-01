@@ -3356,13 +3356,25 @@
 }
 
 @media(max-width:1500px) {
+  .apila-cart {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
   .cart-page {
     flex-direction: column;
+    height: auto;
+    min-height: calc(100vh - 65px);
+    overflow: visible;
+    background: #fff;
   }
 
   .cart-left {
     flex: none;
     width: 100%;
+    height: auto;
+    overflow-y: visible;
   }
 
   .cart-right {
@@ -3370,7 +3382,7 @@
     width: 100%;
     max-width: 640px;
     margin: 0 auto;
-    padding: 0;
+    padding: 32px 24px 64px;
     position: static;
   }
 

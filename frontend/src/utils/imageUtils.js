@@ -7,7 +7,10 @@ export const getOptimizedCloudinaryUrl = (
     crop = "fill",
   } = {}
 ) => {
-  if (!url || !url.includes("/upload/")) {
+  if (!url || typeof url !== 'string') {
+    return '';
+  }
+  if (!url.includes("/upload/")) {
     return url;
   }
 

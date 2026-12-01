@@ -24,11 +24,13 @@ const Cart = ({ isSale: isSaleProp }) => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const { user } = useAuth();
-  const { cartItems, removeFromCart, updateQuantity } = useCart();
+  const { cartItems, rentalCartItems = [], saleCartItems = [], removeFromCart, updateQuantity } = useCart();
   const [selectedItems, setSelectedItems] = useState([]);
 
-  const isItemSale = (item) => Boolean(item.isSale || item.sale || item.sales);
-  const currentCartItems = cartItems.filter(item => isSale ? isItemSale(item) : !isItemSale(item));
+  const isItemSale = (item) => Boolean(item && (item.isSale || item.sale || item.sales));
+  const safeCartItems = Array.isArray(cartItems) ? cartItems.filter(item => item && typeof item === 'object' && (item._id || item.id)) : [];
+  const currentCartItems = safeCartItems.filter(item => isSale ? isItemSale(item) : !isItemSale(item));
+  const otherCartItems = isSale ? rentalCartItems : saleCartItems;
 
   useEffect(() => {
     setSelectedItems(currentCartItems.map(item => item._id));
@@ -46,11 +48,17 @@ const Cart = ({ isSale: isSaleProp }) => {
 
   const selectedCartItems = currentCartItems.filter(item => selectedItems.includes(item._id));
 
-  const getItemPrice = (item) => isItemSale(item)
-    ? Number(item.discountedRate != null ? item.discountedRate : (item.salesAmount || item.salesPrice || item.price || 0))
-    : Number(item.rentalPrice || item.price || 0);
+  const getItemPrice = (item) => {
+    const val = isItemSale(item)
+      ? Number(item.discountedRate != null ? item.discountedRate : (item.salesAmount || item.salesPrice || item.price || 0))
+      : Number(item.rentalPrice || item.price || 0);
+    return Number.isFinite(val) ? val : 0;
+  };
 
-  const getItemQty = (item) => Number(item.quantity || 1);
+  const getItemQty = (item) => {
+    const q = Number(item.quantity || 1);
+    return Number.isFinite(q) && q > 0 ? q : 1;
+  };
 
   const isPremium = (item) => !isSale && (item.showPrice === false || getItemPrice(item) > 1200);
   const premiumSelected = selectedCartItems.filter(isPremium);
@@ -58,7 +66,7 @@ const Cart = ({ isSale: isSaleProp }) => {
 
   // Actual original total before discount
   const actualOriginalAmount = pricedSelected.reduce((total, item) => {
-    const orig = Number(item.salesPrice || item.salesAmount || item.price || 0);
+    const orig = Number(item.salesPrice || item.salesAmount || item.price || 0) || 0;
     return total + (orig * getItemQty(item));
   }, 0);
 
@@ -127,9 +135,9 @@ const Cart = ({ isSale: isSaleProp }) => {
     if (allPremiumSelected) {
       message += `*Total Amount: Price on Request*\n\nPlease let me know the availability.`;
     } else if (premiumSelected.length > 0) {
-      message += `*Sub Total (${pricedSelected.length} ${pricedSelected.length === 1 ? 'Item' : 'Items'}): ₹${pricedAmount.toFixed(2)}*\n*Premium Jewels (${premiumSelected.length} ${premiumSelected.length === 1 ? 'Item' : 'Items'}): Price on Request*\n\nPlease let me know the availability.`;
+      message += `*Sub Total (${pricedSelected.length} ${pricedSelected.length === 1 ? 'Item' : 'Items'}): ₹${finalPayableAmount.toFixed(2)}*\n*Premium Jewels (${premiumSelected.length} ${premiumSelected.length === 1 ? 'Item' : 'Items'}): Price on Request*\n\nPlease let me know the availability.`;
     } else {
-      message += `*Sub Total (${pricedSelected.length} ${pricedSelected.length === 1 ? 'Item' : 'Items'}): ₹${pricedAmount.toFixed(2)}*\n\nPlease let me know the availability.`;
+      message += `*Sub Total (${pricedSelected.length} ${pricedSelected.length === 1 ? 'Item' : 'Items'}): ₹${finalPayableAmount.toFixed(2)}*\n\nPlease let me know the availability.`;
     }
 
     const whatsappUrl = `https://wa.me/+917397721122?text=${encodeURIComponent(message)}`;
@@ -140,13 +148,46 @@ const Cart = ({ isSale: isSaleProp }) => {
     <div className="bg-[#FFF8F3] min-h-[100dvh] flex flex-col pb-20">
       <Navbar />
       <div className="flex-1 mt-[55px] md:mt-[80px] px-2 pt-6 pb-4">
-        <h2 className="mb-3" style={{ color: '#000', fontFamily: "'Bacasime Antique', serif", fontSize: '22px', fontStyle: 'normal', fontWeight: 400, lineHeight: '39px', letterSpacing: '-0.66px' }}>
-          Your Order ({currentCartItems.length})
-        </h2>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h2 style={{ color: '#000', fontFamily: "'Bacasime Antique', serif", fontSize: '22px', fontStyle: 'normal', fontWeight: 400, lineHeight: '39px', letterSpacing: '-0.66px' }}>
+            Your Order ({currentCartItems.length})
+          </h2>
+          {(rentalCartItems.length > 0 || saleCartItems.length > 0) && (
+            <div className="flex items-center gap-1.5 bg-white p-1 rounded border border-[#EAEAEA]">
+              <button
+                type="button"
+                onClick={() => navigate('/cart')}
+                className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider rounded transition-colors ${!isSale ? 'bg-[#AB6281] text-white' : 'text-gray-600'}`}
+              >
+                Rent ({rentalCartItems.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/sale/cart')}
+                className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider rounded transition-colors ${isSale ? 'bg-[#D32F2F] text-white' : 'text-gray-600'}`}
+              >
+                Sale ({saleCartItems.length})
+              </button>
+            </div>
+          )}
+        </div>
 
         {currentCartItems.length === 0 ? (
           <div className="text-center py-10 text-gray-500">
-            <p className="mb-4">Your cart is empty</p>
+            <p className="mb-4">Your {isSale ? 'sale' : 'rental'} cart is empty</p>
+            {otherCartItems.length > 0 && (
+              <div className="mb-5">
+                <p className="text-xs text-gray-600 mb-2">
+                  You have {otherCartItems.length} {otherCartItems.length === 1 ? 'item' : 'items'} in your {isSale ? 'Rental' : 'Sale'} Bag.
+                </p>
+                <Link
+                  to={isSale ? "/cart" : "/sale/cart"}
+                  className="inline-block px-5 py-2 bg-[#AB6281] text-white text-xs font-semibold uppercase tracking-wider rounded"
+                >
+                  View {isSale ? 'Rental' : 'Sale'} Bag ({otherCartItems.length})
+                </Link>
+              </div>
+            )}
             <Link
               to={isSale ? "/sale" : "/shop"}
               className="inline-block px-5 py-2 bg-[#B07A85] text-white text-xs font-semibold uppercase tracking-wider rounded"
@@ -156,11 +197,11 @@ const Cart = ({ isSale: isSaleProp }) => {
           </div>
         ) : (
           <div>
-            {currentCartItems.map((item) => {
-              const origPrice = Number(item.salesPrice || item.salesAmount || item.price || 0);
-              const finalPrice = item.discountedRate != null
+            {currentCartItems.map((item, idx) => {
+              const origPrice = Number(item.salesPrice || item.salesAmount || item.price || 0) || 0;
+              const finalPrice = (item.discountedRate != null
                 ? Number(item.discountedRate)
-                : (item.salesAmount != null ? Number(item.salesAmount) : origPrice);
+                : (item.salesAmount != null ? Number(item.salesAmount) : origPrice)) || 0;
 
               let discountPercent = item.discountPercent;
               if (discountPercent == null || discountPercent === 0) {
@@ -171,28 +212,30 @@ const Cart = ({ isSale: isSaleProp }) => {
                 }
               }
 
-              const categoryArr = Array.isArray(item.category) ? item.category : (item.category ? [item.category] : []);
-              let categoryLabel = categoryArr[0] || (item.material ? item.material : (isSale ? 'MOISSINATE JEWELS' : 'victorian-moissinate'));
-              if (categoryLabel === 'Bangles & Bracelets') categoryLabel = 'Bangles';
-              const displayCategory = categoryLabel.toUpperCase().includes('JEWEL') || categoryLabel.toUpperCase().includes('SET')
-                ? categoryLabel.toUpperCase()
-                : `${categoryLabel.toUpperCase()} JEWELS`;
-
               const stockLimit = typeof item.stockCount === 'number' && item.stockCount > 0 ? item.stockCount : 10;
-            const qty = Math.min(Number(item.quantity || 1), stockLimit);
+              const qty = Math.min(Number(item.quantity || 1) || 1, stockLimit);
 
-              const categoryText = Array.isArray(item.category) ? item.category[0] : (item.category || item.material || (isSale ? 'MOISSINATE JEWELS' : 'MOISSINATE JEWELS'));
-              const displayCategoryText = categoryText.toUpperCase().includes('JEWEL') || categoryText.toUpperCase().includes('SET')
-                ? categoryText.toUpperCase()
-                : `${categoryText.toUpperCase()} JEWELS`;
+              const rawCat = Array.isArray(item.category)
+                ? item.category.find(c => typeof c === 'string' && c.trim())
+                : (typeof item.category === 'string' ? item.category : '');
+              let categoryText = rawCat || (typeof item.material === 'string' && item.material.trim()) || 'MOISSINATE JEWELS';
+              if (categoryText === 'Bangles & Bracelets') categoryText = 'Bangles';
+              const categoryUpper = String(categoryText).toUpperCase();
+              const displayCategoryText = categoryUpper.includes('JEWEL') || categoryUpper.includes('SET')
+                ? categoryUpper
+                : `${categoryUpper} JEWELS`;
 
-              const rentalPrice = Number(item.rentalPrice || item.price || 0);
+              const rawImg = item.images?.[0];
+              const imgUrl = (typeof rawImg === 'string' ? rawImg : rawImg?.url) || item.media?.[0]?.url || '';
+              const isVideo = rawImg?.type === 'video';
+
+              const rentalPrice = Number(item.rentalPrice || item.price || 0) || 0;
               const priceText = isSale
                 ? `Rs. ${Math.round(finalPrice).toLocaleString('en-IN')}`
                 : (isPremium(item) ? 'Price on Request' : `₹${rentalPrice.toFixed(2)}`);
 
               return (
-                <div key={item._id} className="bg-white mb-3 p-3 flex gap-3 relative shadow-[0_2px_8px_rgba(0,0,0,0.04)] items-start rounded-sm">
+                <div key={item._id || idx} className="bg-white mb-3 p-3 flex gap-3 relative shadow-[0_2px_8px_rgba(0,0,0,0.04)] items-start rounded-sm">
                   {/* Delete button in top-right corner with proper breathing room */}
                   <button
                     onClick={() => removeFromCart(item._id)}
@@ -209,10 +252,12 @@ const Cart = ({ isSale: isSaleProp }) => {
                     className="w-[105px] h-[135px] aspect-[4/5] overflow-hidden bg-gray-100 flex-shrink-0 relative cursor-pointer border border-[#EAEAEA] rounded-[2px]"
                     onClick={() => toggleSelection(item._id)}
                   >
-                    {item.images?.[0]?.type === 'video' ? (
-                      <video src={item.images[0].url} className="w-full h-full object-cover" />
+                    {isVideo && imgUrl ? (
+                      <video src={imgUrl} className="w-full h-full object-cover" />
+                    ) : imgUrl ? (
+                      <LazyImage src={imgUrl} alt={item.name || 'Jewellery'} className="w-full h-full object-cover" />
                     ) : (
-                      <LazyImage src={item.images?.[0]?.url || item.images?.[0]} alt={item.name} className="w-full h-full object-cover" />
+                      <div className="w-full h-full flex items-center justify-center text-[10px] text-gray-400">No Image</div>
                     )}
 
                     {/* Selection Checkmark */}

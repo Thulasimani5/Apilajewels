@@ -14,6 +14,7 @@ import Register from './pages/Register';
 import Profile from './pages/Profile';
 import Terms from './pages/Terms';
 import ScrollRestorationManager from './components/ScrollRestorationManager';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   const { isLoginOpen, closeLogin } = useAuth();
@@ -23,7 +24,8 @@ function App() {
       <ScrollRestorationManager />
       <div className="min-h-screen bg-brand-white relative">
         <div className="">
-          <Routes>
+          <ErrorBoundary>
+            <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/shop" element={<Shop />} />
             <Route path="/sale" element={<Shop />} />
@@ -58,6 +60,7 @@ function App() {
             <Route path="/rental-policy" element={<Terms />} />
             <Route path="/terms-and-conditions" element={<Terms />} />
           </Routes>
+          </ErrorBoundary>
         </div>
         <CookieBanner />
         

@@ -38,9 +38,10 @@ class AuthService {
     // Merge guest cart if visitorId is present
     if (visitorId) {
       const guestCart = await cartRepository.findByVisitorId(visitorId);
-      if (guestCart && guestCart.cart && guestCart.cart.length > 0) {
-        const guestItemIds = guestCart.cart.map(item => item._id || item);
-        const mergedCart = Array.from(new Set([...(user.cart || []).map(id => id.toString()), ...guestItemIds.map(id => id.toString())]));
+      if (guestCart && Array.isArray(guestCart.cart) && guestCart.cart.length > 0) {
+        const guestItemIds = guestCart.cart.filter(Boolean).map(item => item._id || item);
+        const existingIds = (user.cart || []).filter(Boolean).map(id => id.toString());
+        const mergedCart = Array.from(new Set([...existingIds, ...guestItemIds.map(id => id.toString())]));
         await userRepository.updateCart(user._id, mergedCart);
         await cartRepository.deleteGuestCart(visitorId);
       }
@@ -74,9 +75,10 @@ class AuthService {
     // Merge guest cart if visitorId is present
     if (visitorId) {
       const guestCart = await cartRepository.findByVisitorId(visitorId);
-      if (guestCart && guestCart.cart && guestCart.cart.length > 0) {
-        const guestItemIds = guestCart.cart.map(item => item._id || item);
-        const mergedCart = Array.from(new Set([...(user.cart || []).map(id => id.toString()), ...guestItemIds.map(id => id.toString())]));
+      if (guestCart && Array.isArray(guestCart.cart) && guestCart.cart.length > 0) {
+        const guestItemIds = guestCart.cart.filter(Boolean).map(item => item._id || item);
+        const existingIds = (user.cart || []).filter(Boolean).map(id => id.toString());
+        const mergedCart = Array.from(new Set([...existingIds, ...guestItemIds.map(id => id.toString())]));
         await userRepository.updateCart(user._id, mergedCart);
         await cartRepository.deleteGuestCart(visitorId);
       }

@@ -27,8 +27,11 @@ const Navbar = () => {
   const location = useLocation();
   const isSaleDirectory = location.pathname.startsWith('/sale');
   const { user, logout, openLogin } = useAuth();
-  const { getCartCount } = useCart();
-  const cartCount = getCartCount(isSaleDirectory);
+  const { rentalCartItems = [], saleCartItems = [] } = useCart();
+  const targetIsSaleCart = isSaleDirectory
+    ? (saleCartItems.length > 0 || rentalCartItems.length === 0)
+    : (rentalCartItems.length === 0 && saleCartItems.length > 0);
+  const cartCount = targetIsSaleCart ? saleCartItems.length : rentalCartItems.length;
   const dropdownRef = useRef(null);
   const lastScrollY = useRef(0);
 
@@ -215,7 +218,7 @@ const Navbar = () => {
                 />
               </Link>
               <Link
-                to={isSaleDirectory ? "/sale/cart" : "/cart"}
+                to={targetIsSaleCart ? "/sale/cart" : "/cart"}
                 aria-label="Cart"
                 className="hover:opacity-70 transition-opacity relative"
               >

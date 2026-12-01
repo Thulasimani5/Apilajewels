@@ -259,7 +259,7 @@ export default function DesktopProduct({ product, relatedProducts }) {
 
   const mediaList = product.media?.length ? product.media : product.images || [];
   const liked = isInWishlist(product._id);
-  const isSale = Boolean(product.isSale);
+  const isSale = Boolean(product.isSale || product.sale || product.sales);
   const price = isSale && product.salesAmount ? product.salesAmount : (product.rentalPrice || product.price || 0);
   const priceText = product.showPrice === false
     ? 'Price on Request'

@@ -13,16 +13,16 @@ import API_BASE_URL from '../config/api';
 
 /* ── Cart item card matching Reference UI ── */
 function CartItemCard({ item, onRemove, onUpdateQuantity }) {
-  const isSale = Boolean(item.isSale || item.sale || item.sales);
+  const isSale = Boolean(item && (item.isSale || item.sale || item.sales));
   const rawImg = item.images?.[0];
-  const imgUrl = rawImg?.url || (typeof rawImg === 'string' ? rawImg : '') ||
+  const imgUrl = (typeof rawImg === 'string' ? rawImg : rawImg?.url) ||
     item.media?.[0]?.url || '';
   const isVideo = rawImg?.type === 'video';
 
-  const origPrice = Number(item.salesPrice || item.salesAmount || item.price || 0);
-  const finalPrice = item.discountedRate != null
+  const origPrice = Number(item.salesPrice || item.salesAmount || item.price || 0) || 0;
+  const finalPrice = (item.discountedRate != null
     ? Number(item.discountedRate)
-    : (item.salesAmount != null ? Number(item.salesAmount) : origPrice);
+    : (item.salesAmount != null ? Number(item.salesAmount) : origPrice)) || 0;
 
   let discountPercent = item.discountPercent;
   if (discountPercent == null || discountPercent === 0) {
@@ -33,34 +33,41 @@ function CartItemCard({ item, onRemove, onUpdateQuantity }) {
     }
   }
 
-  const rentalPrice = Number(item.rentalPrice || item.price || 0);
+  const rentalPrice = Number(item.rentalPrice || item.price || 0) || 0;
   const priceText = item.showPrice === false || rentalPrice > 1200
     ? 'Price on Request'
     : `₹${rentalPrice.toFixed(2)}`;
 
-  const categoryArr = Array.isArray(item.category) ? item.category : (item.category ? [item.category] : []);
-  let categoryLabel = categoryArr[0] || (item.material ? item.material : (isSale ? 'MOISSINATE JEWELS' : 'victorian-moissinate'));
+  const rawCat = Array.isArray(item.category)
+    ? item.category.find(c => typeof c === 'string' && c.trim())
+    : (typeof item.category === 'string' ? item.category : '');
+  let categoryLabel = rawCat || (typeof item.material === 'string' && item.material.trim()) || (isSale ? 'MOISSINATE JEWELS' : 'victorian-moissinate');
   if (categoryLabel === 'Bangles & Bracelets') categoryLabel = 'Bangles';
-  const displayCategory = categoryLabel.toUpperCase().includes('JEWEL') || categoryLabel.toUpperCase().includes('SET')
-    ? categoryLabel.toUpperCase()
-    : `${categoryLabel.toUpperCase()} JEWELS`;
+  const catUpper = String(categoryLabel).toUpperCase();
+  const displayCategory = catUpper.includes('JEWEL') || catUpper.includes('SET')
+    ? catUpper
+    : `${catUpper} JEWELS`;
 
   const ref = item.code || item.jewelId || item.sku || 'MP006';
   const stockLimit = typeof item.stockCount === 'number' && item.stockCount > 0 ? item.stockCount : 10;
-  const qty = Math.min(Number(item.quantity || 1), stockLimit);
+  const qty = Math.min(Number(item.quantity || 1) || 1, stockLimit);
 
   return (
     <div className="cc-card">
       {/* Image */}
       <div className="cc-img-wrap">
-        {isVideo ? (
+        {isVideo && imgUrl ? (
           <video src={imgUrl} className="cc-media" autoPlay muted loop playsInline />
-        ) : (
+        ) : imgUrl ? (
           <img
-            src={imgUrl ? getOptimizedCloudinaryUrl(imgUrl, { width: 229, height: 249 }) : ''}
-            alt={item.name}
+            src={getOptimizedCloudinaryUrl(imgUrl, { width: 229, height: 249 })}
+            alt={item.name || 'Jewellery'}
             className="cc-media"
           />
+        ) : (
+          <div className="cc-media" style={{ background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', color: '#999' }}>
+            No Image
+          </div>
         )}
       </div>
 
@@ -162,19 +169,27 @@ export default function DesktopCart({ isSale: isSaleProp }) {
   const location = useLocation();
   const isSale = isSaleProp ?? (location.pathname.startsWith('/sale') || new URLSearchParams(location.search).get('type') === 'sale');
 
-  const { cartItems, removeFromCart, updateQuantity } = useCart();
+  const { cartItems, rentalCartItems = [], saleCartItems = [], removeFromCart, updateQuantity } = useCart();
   const { user, openLogin } = useAuth();
   const [coupon, setCoupon] = useState('');
 
-  const isItemSale = (item) => Boolean(item.isSale || item.sale || item.sales);
-  const currentCartItems = cartItems.filter(item => isSale ? isItemSale(item) : !isItemSale(item));
+  const isItemSale = (item) => Boolean(item && (item.isSale || item.sale || item.sales));
+  const safeCartItems = Array.isArray(cartItems) ? cartItems.filter(item => item && typeof item === 'object' && (item._id || item.id)) : [];
+  const currentCartItems = safeCartItems.filter(item => isSale ? isItemSale(item) : !isItemSale(item));
+  const otherCartItems = isSale ? rentalCartItems : saleCartItems;
   const cartCount = currentCartItems.length;
 
-  const getItemPrice = (item) => isItemSale(item)
-    ? Number(item.discountedRate != null ? item.discountedRate : (item.salesAmount || item.salesPrice || item.price || 0))
-    : Number(item.rentalPrice || item.price || 0);
+  const getItemPrice = (item) => {
+    const val = isItemSale(item)
+      ? Number(item.discountedRate != null ? item.discountedRate : (item.salesAmount || item.salesPrice || item.price || 0))
+      : Number(item.rentalPrice || item.price || 0);
+    return Number.isFinite(val) ? val : 0;
+  };
 
-  const getItemQty = (item) => Number(item.quantity || 1);
+  const getItemQty = (item) => {
+    const q = Number(item.quantity || 1);
+    return Number.isFinite(q) && q > 0 ? q : 1;
+  };
 
   const isPremium = (item) => !isSale && (item.showPrice === false || getItemPrice(item) > 1200);
   const premiumItems = currentCartItems.filter(isPremium);
@@ -182,7 +197,7 @@ export default function DesktopCart({ isSale: isSaleProp }) {
 
   // Actual original total (before discount)
   const actualOriginalSubtotal = pricedItems.reduce((sum, item) => {
-    const orig = Number(item.salesPrice || item.salesAmount || item.price || 0);
+    const orig = Number(item.salesPrice || item.salesAmount || item.price || 0) || 0;
     return sum + (orig * getItemQty(item));
   }, 0);
 
@@ -249,9 +264,9 @@ export default function DesktopCart({ isSale: isSaleProp }) {
     if (allPremium) {
       msg += `*Total Amount: Price on Request*\n\nPlease let me know the availability.`;
     } else if (hasPremium) {
-      msg += `*Sub Total (${pricedItems.length} ${pricedItems.length === 1 ? 'Item' : 'Items'}): ₹${pricedSubtotal.toFixed(2)}*\n*Premium Jewels (${premiumItems.length} ${premiumItems.length === 1 ? 'Item' : 'Items'}): Price on Request*\n\nPlease let me know the availability.`;
+      msg += `*Sub Total (${pricedItems.length} ${pricedItems.length === 1 ? 'Item' : 'Items'}): ₹${finalDiscountedSubtotal.toFixed(2)}*\n*Premium Jewels (${premiumItems.length} ${premiumItems.length === 1 ? 'Item' : 'Items'}): Price on Request*\n\nPlease let me know the availability.`;
     } else {
-      msg += `*Sub Total (${cartCount} ${cartCount === 1 ? 'Item' : 'Items'}): ₹${pricedSubtotal.toFixed(2)}*\n\nPlease let me know the availability.`;
+      msg += `*Sub Total (${cartCount} ${cartCount === 1 ? 'Item' : 'Items'}): ₹${finalDiscountedSubtotal.toFixed(2)}*\n\nPlease let me know the availability.`;
     }
     window.open(`https://wa.me/+917397721122?text=${encodeURIComponent(msg)}`, '_blank');
   };
@@ -295,20 +310,70 @@ export default function DesktopCart({ isSale: isSaleProp }) {
 
         {/* ── LEFT: Shopping Bag ── */}
         <div className="cart-left">
-          <h1 className="cart-bag-title">Shoping Bag ({cartCount})</h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8% 24px 11.7%', flexWrap: 'wrap', gap: '12px' }}>
+            <h1 className="cart-bag-title" style={{ padding: 0 }}>Shopping Bag ({cartCount})</h1>
+            {(rentalCartItems.length > 0 || saleCartItems.length > 0) && (
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/cart')}
+                  style={{
+                    padding: '6px 14px',
+                    fontSize: '11px',
+                    fontFamily: 'var(--f-gotham-m)',
+                    letterSpacing: '0.8px',
+                    textTransform: 'uppercase',
+                    border: '1px solid #AB6281',
+                    background: !isSale ? '#AB6281' : '#fff',
+                    color: !isSale ? '#fff' : '#000',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Rent ({rentalCartItems.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/sale/cart')}
+                  style={{
+                    padding: '6px 14px',
+                    fontSize: '11px',
+                    fontFamily: 'var(--f-gotham-m)',
+                    letterSpacing: '0.8px',
+                    textTransform: 'uppercase',
+                    border: '1px solid #D32F2F',
+                    background: isSale ? '#D32F2F' : '#fff',
+                    color: isSale ? '#fff' : '#000',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Sale ({saleCartItems.length})
+                </button>
+              </div>
+            )}
+          </div>
 
           {cartCount === 0 ? (
             <div className="cart-empty">
-              <p>Your cart is empty.</p>
+              <p>Your {isSale ? 'sale' : 'rental'} cart is empty.</p>
+              {otherCartItems.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-start' }}>
+                  <p style={{ opacity: 0.85, fontSize: '14px' }}>
+                    You have {otherCartItems.length} {otherCartItems.length === 1 ? 'item' : 'items'} in your {isSale ? 'Rental' : 'Sale'} Bag.
+                  </p>
+                  <Link to={isSale ? "/cart" : "/sale/cart"} className="btn-know">
+                    <span>View {isSale ? 'Rental' : 'Sale'} Bag ({otherCartItems.length})</span>
+                  </Link>
+                </div>
+              )}
               <Link to={isSale ? "/sale" : "/shop"} className="btn-know">
                 <span>Continue Shopping</span>
               </Link>
             </div>
           ) : (
             <div className="cart-items-list">
-              {currentCartItems.map(item => (
+              {currentCartItems.map((item, idx) => (
                 <CartItemCard
-                  key={item._id}
+                  key={item._id || idx}
                   item={item}
                   onRemove={removeFromCart}
                   onUpdateQuantity={updateQuantity}

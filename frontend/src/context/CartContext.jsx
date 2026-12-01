@@ -12,9 +12,23 @@ const CART_STORAGE_KEY = 'apila_cart_items';
 export const useCart = () => useContext(CartContext);
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+const sanitizeCartItems = (items) => {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set();
+  return items
+    .filter(item => item && typeof item === 'object' && (item._id || item.id))
+    .map(item => (item._id ? item : { ...item, _id: item.id }))
+    .filter(item => {
+      const id = String(item._id);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+};
+
 const saveToLocalStorage = (items) => {
   try {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(sanitizeCartItems(items)));
   } catch (e) {
     console.error('Failed to save cart to localStorage:', e);
   }
@@ -23,7 +37,7 @@ const saveToLocalStorage = (items) => {
 const loadFromLocalStorage = () => {
   try {
     const saved = localStorage.getItem(CART_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : [];
+    return saved ? sanitizeCartItems(JSON.parse(saved)) : [];
   } catch (e) {
     return [];
   }
@@ -39,6 +53,7 @@ export const CartProvider = ({ children }) => {
   // Tracks whether we've finished the initial DB load so we don't overwrite the
   // freshly-loaded data with an empty sync
   const dbLoadDone = useRef(false);
+  const hasLocalMutationRef = useRef(false);
   const syncTimerRef = useRef(null);
 
   // ── 1. Persist every cart change to localStorage immediately ──────────────
@@ -48,22 +63,23 @@ export const CartProvider = ({ children }) => {
 
   // ── 2. On login/logout: load the correct cart from DB ─────────────────────
   useEffect(() => {
+    let cancelled = false;
+
     const loadCartFromDB = async () => {
       try {
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
         const res = await axios.get(`${API_BASE_URL}/api/cart`, { headers });
 
-        if (res.data.success && Array.isArray(res.data.data)) {
-          const dbCart = res.data.data;
+        if (!cancelled && res.data?.success && Array.isArray(res.data.data)) {
+          const dbCart = sanitizeCartItems(res.data.data);
 
-          if (token) {
-            // Logged-in user: DB is authoritative (login merge already done on server)
+          if (token && !hasLocalMutationRef.current) {
+            // Logged-in user with no in-flight local mutation: DB is authoritative
             setCartItems(dbCart);
           } else {
-            // Guest: merge DB cart with localStorage cart (union, no duplicates)
-            // DB may have items from a previous session where the cookie was valid
+            // Merge DB cart with current cart items (union, no duplicates)
             setCartItems(prev => {
-              const merged = [...prev];
+              const merged = sanitizeCartItems(prev);
               dbCart.forEach(dbItem => {
                 if (!merged.find(i => i._id === dbItem._id)) {
                   merged.push(dbItem);
@@ -77,51 +93,67 @@ export const CartProvider = ({ children }) => {
         // Network error or backend unreachable — localStorage keeps the cart alive
         console.warn('Could not load cart from DB, using localStorage fallback:', e.message);
       } finally {
-        dbLoadDone.current = true;
+        if (!cancelled) {
+          dbLoadDone.current = true;
+        }
       }
     };
 
     dbLoadDone.current = false;
+    hasLocalMutationRef.current = false;
     loadCartFromDB();
+
+    return () => {
+      cancelled = true;
+    };
   }, [token]); // Re-run when user logs in or out
 
   // ── 3. Debounced DB sync on every cart change ─────────────────────────────
   useEffect(() => {
     // Don't sync until the initial DB load has completed to avoid overwriting
     // DB data with the (possibly stale) localStorage snapshot
-    if (!dbLoadDone.current) return;
+    if (!dbLoadDone.current && !hasLocalMutationRef.current) return;
 
     clearTimeout(syncTimerRef.current);
     syncTimerRef.current = setTimeout(async () => {
       try {
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const ids = sanitizeCartItems(cartItems).map(item => item._id);
         await axios.put(
           `${API_BASE_URL}/api/cart`,
-          { cartItems: cartItems.map(item => item._id) },
+          { cartItems: ids },
           { headers }
         );
       } catch (e) {
         // Sync failure is non-fatal — localStorage already has the latest state
         console.warn('Cart DB sync failed (cart is safe in localStorage):', e.message);
       }
-    }, 600);
+    }, 250);
 
     return () => clearTimeout(syncTimerRef.current);
   }, [cartItems, token]);
 
   // ── Cart mutations ────────────────────────────────────────────────────────
   const addToCart = (jewellery) => {
+    if (!jewellery || typeof jewellery !== 'object') return;
+    const normalized = jewellery._id ? jewellery : (jewellery.id ? { ...jewellery, _id: jewellery.id } : null);
+    if (!normalized) return;
+
+    hasLocalMutationRef.current = true;
     setCartItems(prev => {
-      if (prev.find(item => item._id === jewellery._id)) return prev; // no duplicates
-      return [...prev, jewellery];
+      const cleanPrev = sanitizeCartItems(prev);
+      if (cleanPrev.find(item => item._id === normalized._id)) return cleanPrev;
+      return [...cleanPrev, normalized];
     });
   };
 
   const removeFromCart = (id) => {
-    setCartItems(prev => prev.filter(item => item._id !== id));
+    hasLocalMutationRef.current = true;
+    setCartItems(prev => sanitizeCartItems(prev).filter(item => item._id !== id));
   };
 
   const clearCart = () => {
+    hasLocalMutationRef.current = true;
     setCartItems([]);
   };
 
@@ -131,7 +163,7 @@ export const CartProvider = ({ children }) => {
       q = Math.min(q, maxStock);
     }
     setCartItems(prev =>
-      prev.map(item => {
+      sanitizeCartItems(prev).map(item => {
         if (item._id !== id) return item;
         const stockLimit = maxStock || item.stockCount || item.stock;
         if (typeof stockLimit === 'number' && stockLimit > 0) {
@@ -142,19 +174,22 @@ export const CartProvider = ({ children }) => {
     );
   };
 
-  const rentalCartItems = cartItems.filter(item => !Boolean(item.isSale || item.sale || item.sales));
-  const saleCartItems = cartItems.filter(item => Boolean(item.isSale || item.sale || item.sales));
+  const safeCartItems = sanitizeCartItems(cartItems);
+  const rentalCartItems = safeCartItems.filter(item => !Boolean(item.isSale || item.sale || item.sales));
+  const saleCartItems = safeCartItems.filter(item => Boolean(item.isSale || item.sale || item.sales));
 
   const getCartItems = (isSale) => (isSale ? saleCartItems : rentalCartItems);
   const getCartCount = (isSale) => (isSale ? saleCartItems.length : rentalCartItems.length);
 
-  const totalAmount = cartItems.reduce(
+  const totalAmount = safeCartItems.reduce(
     (total, item) => {
       const isSale = Boolean(item.isSale || item.sale || item.sales);
-      const price = isSale
-        ? (item.discountedRate || item.salesAmount || item.salesPrice || item.price || 0)
-        : (item.rentalPrice || item.price || 0);
-      const qty = item.quantity || 1;
+      const price = Number(
+        isSale
+          ? (item.discountedRate ?? item.salesAmount ?? item.salesPrice ?? item.price ?? 0)
+          : (item.rentalPrice ?? item.price ?? 0)
+      ) || 0;
+      const qty = Number(item.quantity) || 1;
       return total + (price * qty);
     },
     0
@@ -162,7 +197,7 @@ export const CartProvider = ({ children }) => {
 
   return (
     <CartContext.Provider value={{
-      cartItems,
+      cartItems: safeCartItems,
       rentalCartItems,
       saleCartItems,
       getCartItems,

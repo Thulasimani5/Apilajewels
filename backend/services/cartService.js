@@ -62,7 +62,7 @@ class CartService {
 
     if (user) {
       const dbUser = await userRepository.findById(user._id);
-      const currentCart = dbUser.cart ? dbUser.cart.map(i => i._id.toString()) : [];
+      const currentCart = dbUser && dbUser.cart ? dbUser.cart.filter(Boolean).map(i => (i._id || i).toString()) : [];
       if (!currentCart.includes(jewelleryId)) {
         currentCart.push(jewelleryId);
       }
@@ -72,7 +72,7 @@ class CartService {
 
     if (visitorId) {
       const guestCart = await cartRepository.findByVisitorId(visitorId);
-      const currentCart = guestCart && guestCart.cart ? guestCart.cart.map(i => i._id.toString()) : [];
+      const currentCart = guestCart && guestCart.cart ? guestCart.cart.filter(Boolean).map(i => (i._id || i).toString()) : [];
       if (!currentCart.includes(jewelleryId)) {
         currentCart.push(jewelleryId);
       }
@@ -90,14 +90,14 @@ class CartService {
 
     if (user) {
       const dbUser = await userRepository.findById(user._id);
-      const currentCart = dbUser.cart ? dbUser.cart.map(i => i._id.toString()).filter(id => id !== jewelleryId) : [];
+      const currentCart = dbUser && dbUser.cart ? dbUser.cart.filter(Boolean).map(i => (i._id || i).toString()).filter(id => id !== jewelleryId) : [];
       const updatedUser = await userRepository.updateCart(user._id, currentCart);
       return updatedUser.cart;
     }
 
     if (visitorId) {
       const guestCart = await cartRepository.findByVisitorId(visitorId);
-      const currentCart = guestCart && guestCart.cart ? guestCart.cart.map(i => i._id.toString()).filter(id => id !== jewelleryId) : [];
+      const currentCart = guestCart && guestCart.cart ? guestCart.cart.filter(Boolean).map(i => (i._id || i).toString()).filter(id => id !== jewelleryId) : [];
       const updatedGuestCart = await cartRepository.upsertGuestCart(visitorId, currentCart);
       return updatedGuestCart.cart;
     }
