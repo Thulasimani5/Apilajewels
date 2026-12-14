@@ -59,8 +59,13 @@ export function useFilteredProducts(products, activeFilters, activeSort, categor
 
       // If AccessoryType filter is active, only show accessories matching the subtype
       if (hasAccessorySubtypeFilter) {
-        if (!isAccessoryProduct) return false;
-        if (!activeFilters.AccessoryType.some(acc => p.accessoryType?.toLowerCase() === acc.toLowerCase())) return false;
+        const matchesAccessory = activeFilters.AccessoryType.some(acc => {
+          const normAcc = acc.toLowerCase();
+          if (isAccessoryProduct && p.accessoryType?.toLowerCase() === normAcc) return true;
+          if ((normAcc === 'vanki' || normAcc === 'bugadi') && p.name?.toLowerCase().includes(normAcc)) return true;
+          return false;
+        });
+        if (!matchesAccessory) return false;
         return true;
       }
 

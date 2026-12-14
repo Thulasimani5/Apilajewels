@@ -20,6 +20,7 @@ import HeroSection from '../components/HeroSection';
 import CategoryGrid from '../components/CategoryGrid';
 import JewelleryCarousel from '../components/JewelleryCarousel';
 import OccasionGrid from '../components/OccasionGrid';
+import AccessoriesGrid from '../components/AccessoriesGrid';
 import TrendingSection from '../components/TrendingSection';
 import DeliverySection from '../components/DeliverySection';
 import JewelleryToOwnBanner from '../components/JewelleryToOwnBanner';
@@ -156,6 +157,9 @@ export default function DesktopHome() {
         <CategoryGrid />
         <JewelleryCarousel />
       </section>
+
+      {/* SHOP BY ACCESSORIES */}
+      <AccessoriesGrid />
 
       {/* SHOP BY OCCASION */}
       <OccasionGrid />

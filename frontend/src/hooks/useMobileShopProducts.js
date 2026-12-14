@@ -198,8 +198,19 @@ export function useMobileShopProducts() {
 
       if (activeFilters.AccessoryType.length > 0) {
         const types = Array.isArray(product.type) ? product.type : [product.type];
-        const isAccessory = types.some(t => t?.toLowerCase() === 'accessories');
-        if (!isAccessory || !activeFilters.AccessoryType.some(acc => product.accessoryType?.toLowerCase() === acc.toLowerCase())) return false;
+        const categories = Array.isArray(product.category) ? product.category : [product.category];
+        const isAccessory = Boolean(
+          product.accessoryType ||
+          types.some(t => t?.toLowerCase() === 'accessories') ||
+          categories.some(c => c?.toLowerCase() === 'accessories')
+        );
+        const matchesAcc = activeFilters.AccessoryType.some(acc => {
+          const normAcc = acc.toLowerCase();
+          if (isAccessory && product.accessoryType?.toLowerCase() === normAcc) return true;
+          if ((normAcc === 'vanki' || normAcc === 'bugadi') && product.name?.toLowerCase().includes(normAcc)) return true;
+          return false;
+        });
+        if (!matchesAcc) return false;
       }
 
       if (activeFilters.StoneName.length > 0) {
