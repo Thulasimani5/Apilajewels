@@ -1,4 +1,4 @@
-export const FILTER_KEYS = ['Category', 'Type', 'BangleSubtype', 'Occasion', 'Price', 'Colour', 'StoneName', 'StoneColour', 'Stone', 'AccessoryType'];
+export const FILTER_KEYS = ['Category', 'Type', 'BangleSubtype', 'TikkaSubtype', 'Occasion', 'Price', 'Colour', 'StoneName', 'StoneColour', 'Stone', 'AccessoryType'];
 
 export const filtersFromParams = (params) => {
   const result = {};
@@ -42,7 +42,7 @@ export const bootstrapFromLegacyParams = (searchParams, categories) => {
     'bracelets': 'Accessories'
   };
 
-  const filters = { Category: [], Type: [], BangleSubtype: [], Occasion: [], Price: [], Colour: [], StoneName: [], StoneColour: [], Stone: [], AccessoryType: [] };
+  const filters = { Category: [], Type: [], BangleSubtype: [], TikkaSubtype: [], Occasion: [], Price: [], Colour: [], StoneName: [], StoneColour: [], Stone: [], AccessoryType: [] };
 
   if (occasionParam) {
     const norm = occasionParam.toLowerCase();
@@ -82,6 +82,43 @@ export const bootstrapFromLegacyParams = (searchParams, categories) => {
   }
 
   return filters;
+};
+
+// Shared GOLD / AD subtype matcher for Bangles and Tikka
+export const matchesSubtypeFilter = (product, subtypes = [], explicitField = '') => {
+  if (!subtypes || subtypes.length === 0) return true;
+  const pSubtype = (product[explicitField] || '').toLowerCase();
+  const pcats = Array.isArray(product.category) ? product.category : [product.category];
+  const pCats = pcats.map(c => (c || '').toLowerCase());
+  const pName = (product.name || '').toLowerCase();
+  const pDesc = (product.description || '').toLowerCase();
+  const pCol = (product.colour || '').toLowerCase();
+  const pStone = Array.isArray(product.stoneName)
+    ? product.stoneName.map(s => (s || '').toLowerCase())
+    : [(product.stoneName || '').toLowerCase()];
+
+  return subtypes.some(sub => {
+    const s = sub.toLowerCase();
+    if (s === 'gold') {
+      return (
+        pSubtype === 'gold' ||
+        pCats.some(c => c.includes('gold') || c.includes('antique') || c.includes('temple')) ||
+        pCol.includes('gold') ||
+        pName.includes('gold') ||
+        pDesc.includes('gold')
+      );
+    }
+    if (s === 'ad') {
+      return (
+        pSubtype === 'ad' ||
+        pCats.some(c => c.includes('ad') || c.includes('american diamond') || c.includes('diamond')) ||
+        pStone.some(st => st.includes('ad') || st.includes('diamond')) ||
+        pName.includes('ad ') || pName.includes('ad-') || pName.includes(' ad') || pName.includes('american diamond') ||
+        pDesc.includes('ad') || pDesc.includes('american diamond')
+      );
+    }
+    return pSubtype === s;
+  });
 };
 
 // Aliases for desktop

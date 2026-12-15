@@ -6,7 +6,7 @@ const COLOR_OPTIONS = ['Gold', 'Silver', 'Rose Gold', 'Emerald Green', 'Ruby Red
 const STONE_COLOR_OPT = ['Clear', 'Blue', 'Pink', 'Red', 'Green', 'Yellow', 'White', 'Gold', 'Various', 'Orange', 'Black', 'Purple'];
 const STONE_OPTIONS = ['Crystal', 'Sapphire', 'Pink Morganite', 'Ruby', 'Emerald', 'Pearl', 'Moissanite Stone', 'AD Stone', 'Kundan', 'Polki Stone', 'Polki Diamond'];
 const ACCESSORY_OPTIONS = ['Hip Belt', 'Ear Rings', 'Matha Patti', 'Tikka', 'Ear Chain', 'Ring', 'Ring Bracelet', 'Hair Accessories', 'Bracelet', 'Others'];
-const BANGLE_OPTIONS = ['GOLD', 'AD'];
+const SUBTYPE_OPTIONS = ['GOLD', 'AD'];
 
 const FilterIcon = () => (
   <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -61,6 +61,68 @@ export default function ShopFilterSidebar({
   typeOptions
 }) {
   const [banglesDropdownOpen, setBanglesDropdownOpen] = useState(false);
+  const [tikkaDropdownOpen, setTikkaDropdownOpen] = useState(false);
+
+  const renderExpandableItem = ({
+    key,
+    label,
+    checked,
+    onToggleMain,
+    isOpen,
+    onToggleDropdown,
+    subtypeKey,
+    ariaLabel
+  }) => (
+    <div key={key} className="shop-filter-bangles-container">
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingRight: 'clamp(24px, 5vw, 78px)'
+        }}
+      >
+        <FilterItem label={label} checked={checked} onToggle={onToggleMain} />
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleDropdown();
+          }}
+          className="shop-filter-sub-arrow"
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: 0.55,
+            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 0.2s ease',
+            flexShrink: 0
+          }}
+          aria-label={ariaLabel}
+        >
+          <ChevronIcon />
+        </button>
+      </div>
+      {isOpen && (
+        <div style={{ paddingLeft: '24px' }}>
+          {SUBTYPE_OPTIONS.map(sub => (
+            <FilterItem
+              key={sub}
+              label={sub}
+              checked={activeFilters[subtypeKey]?.includes(sub)}
+              onToggle={() => toggle(subtypeKey, sub)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <aside className="shop-filter-panel">
       <div className="shop-filter-header">
@@ -85,54 +147,17 @@ export default function ShopFilterSidebar({
         {typeOptions
           .filter(opt => opt.toLowerCase() !== 'accessories')
           .map(opt => {
-            const isBangles = opt.toLowerCase() === 'bangles';
-            if (isBangles) {
-              const isChecked = activeFilters.Type?.includes(opt);
-              return (
-                <div key={opt} className="shop-filter-bangles-container">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: '20px' }}>
-                    <FilterItem
-                      label={opt}
-                      checked={isChecked}
-                      onToggle={() => toggle('Type', opt)}
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setBanglesDropdownOpen(prev => !prev);
-                      }}
-                      className="shop-filter-sub-arrow"
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: '6px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transform: banglesDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease'
-                      }}
-                      aria-label="Toggle Bangles Sub-options"
-                    >
-                      <ChevronIcon />
-                    </button>
-                  </div>
-                  {banglesDropdownOpen && (
-                    <div style={{ paddingLeft: '24px' }}>
-                      {BANGLE_OPTIONS.map(sub => (
-                        <FilterItem
-                          key={sub}
-                          label={sub}
-                          checked={activeFilters.BangleSubtype?.includes(sub)}
-                          onToggle={() => toggle('BangleSubtype', sub)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
+            if (opt.toLowerCase() === 'bangles') {
+              return renderExpandableItem({
+                key: opt,
+                label: opt,
+                checked: activeFilters.Type?.includes(opt),
+                onToggleMain: () => toggle('Type', opt),
+                isOpen: banglesDropdownOpen,
+                onToggleDropdown: () => setBanglesDropdownOpen(prev => !prev),
+                subtypeKey: 'BangleSubtype',
+                ariaLabel: 'Toggle Bangles Sub-options'
+              });
             }
 
             return (
@@ -148,14 +173,29 @@ export default function ShopFilterSidebar({
 
       {/* ACCESSORIES — standalone section */}
       <FilterSection title="Accessories" open={open.AccessoryType} onToggle={() => setOpen(o => ({ ...o, AccessoryType: !o.AccessoryType }))}>
-        {ACCESSORY_OPTIONS.map(opt => (
-          <FilterItem
-            key={opt}
-            label={opt.toUpperCase()}
-            checked={activeFilters.AccessoryType?.includes(opt)}
-            onToggle={() => toggle('AccessoryType', opt)}
-          />
-        ))}
+        {ACCESSORY_OPTIONS.map(opt => {
+          if (opt.toLowerCase() === 'tikka') {
+            return renderExpandableItem({
+              key: opt,
+              label: opt.toUpperCase(),
+              checked: activeFilters.AccessoryType?.includes(opt),
+              onToggleMain: () => toggle('AccessoryType', opt),
+              isOpen: tikkaDropdownOpen,
+              onToggleDropdown: () => setTikkaDropdownOpen(prev => !prev),
+              subtypeKey: 'TikkaSubtype',
+              ariaLabel: 'Toggle Tikka Sub-options'
+            });
+          }
+
+          return (
+            <FilterItem
+              key={opt}
+              label={opt.toUpperCase()}
+              checked={activeFilters.AccessoryType?.includes(opt)}
+              onToggle={() => toggle('AccessoryType', opt)}
+            />
+          );
+        })}
       </FilterSection>
 
       {/* OCCASION */}

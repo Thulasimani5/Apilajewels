@@ -145,6 +145,7 @@ const FilterSidebar = ({ activeFilters, onFilterChange, products = [] }) => {
   );
 
   const [banglesDropdownOpen, setBanglesDropdownOpen] = useState(false);
+  const [tikkaDropdownOpen, setTikkaDropdownOpen] = useState(false);
 
   /* ── Render a standard filter section ── */
   const renderSection = (title, sectionKey, options, defaultOpen = false) => (
@@ -152,7 +153,13 @@ const FilterSidebar = ({ activeFilters, onFilterChange, products = [] }) => {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {options.map(option => {
           const isBangles = sectionKey === 'Type' && option.toLowerCase() === 'bangles';
-          if (isBangles) {
+          const isTikka = sectionKey === 'AccessoryType' && option.toLowerCase() === 'tikka';
+          if (isBangles || isTikka) {
+            const isOpen = isBangles ? banglesDropdownOpen : tikkaDropdownOpen;
+            const toggleOpen = isBangles
+              ? () => setBanglesDropdownOpen(prev => !prev)
+              : () => setTikkaDropdownOpen(prev => !prev);
+            const subtypeKey = isBangles ? 'BangleSubtype' : 'TikkaSubtype';
             return (
               <div key={option} style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -165,7 +172,7 @@ const FilterSidebar = ({ activeFilters, onFilterChange, products = [] }) => {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setBanglesDropdownOpen(prev => !prev);
+                      toggleOpen();
                     }}
                     style={{
                       background: 'none',
@@ -175,22 +182,22 @@ const FilterSidebar = ({ activeFilters, onFilterChange, products = [] }) => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      transform: banglesDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                       transition: 'transform 0.2s ease'
                     }}
-                    aria-label="Toggle Bangles Subtypes"
+                    aria-label={isBangles ? 'Toggle Bangles Subtypes' : 'Toggle Tikka Subtypes'}
                   >
                     <ChevronDown size={14} color="#888" />
                   </button>
                 </div>
-                {banglesDropdownOpen && (
+                {isOpen && (
                   <div style={{ paddingLeft: '24px', display: 'flex', flexDirection: 'column' }}>
                     {['GOLD', 'AD'].map(sub => (
                       <CheckboxItem
                         key={sub}
                         label={sub}
-                        checked={activeFilters.BangleSubtype?.includes(sub) || false}
-                        onChange={() => toggleFilter('BangleSubtype', sub)}
+                        checked={activeFilters[subtypeKey]?.includes(sub) || false}
+                        onChange={() => toggleFilter(subtypeKey, sub)}
                       />
                     ))}
                   </div>

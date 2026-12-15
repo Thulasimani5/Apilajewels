@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { sortJewelleryTypes } from '../utils/filterConstants';
+import { matchesSubtypeFilter } from '../utils/shopFilterUtils';
 
 export function useFilteredProducts(products, activeFilters, activeSort, categories) {
   const categoryOptions = useMemo(
@@ -28,7 +29,8 @@ export function useFilteredProducts(products, activeFilters, activeSort, categor
     // Exclude items that are for sale only
     const hasAccessoriesTypeFilter = activeFilters.Type?.some(t => t?.toLowerCase() === 'accessories');
     const hasAccessorySubtypeFilter = activeFilters.AccessoryType?.length > 0;
-    const showAccessories = hasAccessoriesTypeFilter || hasAccessorySubtypeFilter;
+    const hasTikkaSubtypeFilter = activeFilters.TikkaSubtype?.length > 0;
+    const showAccessories = hasAccessoriesTypeFilter || hasAccessorySubtypeFilter || hasTikkaSubtypeFilter;
     const hasBangleSubtypeFilter = activeFilters.BangleSubtype?.length > 0;
     const hasBanglesFilter = hasBangleSubtypeFilter ||
       activeFilters.Type?.some(t => t?.toLowerCase() === 'bangles') ||
@@ -69,40 +71,19 @@ export function useFilteredProducts(products, activeFilters, activeSort, categor
         return true;
       }
 
+      // If TikkaSubtype filter is active (e.g. 'GOLD', 'AD'), match Tikka accessories with that subtype
+      if (hasTikkaSubtypeFilter) {
+        const isTikka = (isAccessoryProduct && p.accessoryType?.toLowerCase() === 'tikka') ||
+          p.name?.toLowerCase().includes('tikka');
+        if (!isTikka) return false;
+        if (!matchesSubtypeFilter(p, activeFilters.TikkaSubtype, 'tikkaSubtype')) return false;
+        return true;
+      }
+
       // If BangleSubtype filter is active (e.g. 'Gold', 'AD'), match bangles with that subtype
       if (hasBangleSubtypeFilter) {
         if (!isBangleProduct) return false;
-        const pSubtype = (p.bangleSubtype || '').toLowerCase();
-        const pCats = pcats.map(c => (c || '').toLowerCase());
-        const pName = (p.name || '').toLowerCase();
-        const pDesc = (p.description || '').toLowerCase();
-        const pCol = (p.colour || '').toLowerCase();
-        const pStone = Array.isArray(p.stoneName) ? p.stoneName.map(s => (s || '').toLowerCase()) : [(p.stoneName || '').toLowerCase()];
-
-        const matchesSubtype = activeFilters.BangleSubtype.some(sub => {
-          const s = sub.toLowerCase();
-          if (s === 'gold') {
-            return (
-              pSubtype === 'gold' ||
-              pCats.some(c => c.includes('gold') || c.includes('antique') || c.includes('temple')) ||
-              pCol.includes('gold') ||
-              pName.includes('gold') ||
-              pDesc.includes('gold')
-            );
-          }
-          if (s === 'ad') {
-            return (
-              pSubtype === 'ad' ||
-              pCats.some(c => c.includes('ad') || c.includes('american diamond') || c.includes('diamond')) ||
-              pStone.some(st => st.includes('ad') || st.includes('diamond')) ||
-              pName.includes('ad ') || pName.includes('ad-') || pName.includes(' ad') || pName.includes('american diamond') ||
-              pDesc.includes('ad') || pDesc.includes('american diamond')
-            );
-          }
-          return pSubtype === s;
-        });
-
-        if (!matchesSubtype) return false;
+        if (!matchesSubtypeFilter(p, activeFilters.BangleSubtype, 'bangleSubtype')) return false;
         return true;
       }
 

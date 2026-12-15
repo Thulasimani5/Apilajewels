@@ -24,6 +24,7 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
     Colour: [],
     Type: [],
     BangleSubtype: [],
+    TikkaSubtype: [],
     Price: [],
     Occasion: [],
     Category: [],
@@ -32,6 +33,7 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
     AccessoryType: []
   });
   const [banglesDropdownOpen, setBanglesDropdownOpen] = useState(false);
+  const [tikkaDropdownOpen, setTikkaDropdownOpen] = useState(false);
 
   // Sync local state when modal opens
   useEffect(() => {
@@ -40,6 +42,7 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
         Colour: initialFilters.Colour || [],
         Type: initialFilters.Type || [],
         BangleSubtype: initialFilters.BangleSubtype || [],
+        TikkaSubtype: initialFilters.TikkaSubtype || [],
         Price: initialFilters.Price || [],
         Occasion: initialFilters.Occasion || [],
         Category: initialFilters.Category || [],
@@ -200,8 +203,15 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
                               const isChecked = localFilters[section]?.includes(option);
                               const displayOption = option === 'victorian-moissinate' ? 'Victorian & Mossianate' : option;
                               const isBangles = section === 'Type' && option.toLowerCase() === 'bangles';
+                              const isTikka = section === 'AccessoryType' && option.toLowerCase() === 'tikka';
 
-                              if (isBangles) {
+                              if (isBangles || isTikka) {
+                                const isOpen = isBangles ? banglesDropdownOpen : tikkaDropdownOpen;
+                                const toggleOpen = isBangles
+                                  ? () => setBanglesDropdownOpen(prev => !prev)
+                                  : () => setTikkaDropdownOpen(prev => !prev);
+                                const subtypeKey = isBangles ? 'BangleSubtype' : 'TikkaSubtype';
+
                                 return (
                                   <div key={option} className="flex flex-col gap-2">
                                     <div className="flex items-center justify-between">
@@ -214,28 +224,28 @@ const FilterBottomSheet = ({ isOpen, onClose, initialFilters, onApply }) => {
                                         type="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          setBanglesDropdownOpen(prev => !prev);
+                                          toggleOpen();
                                         }}
                                         className="p-1 focus:outline-none"
                                         style={{
-                                          transform: banglesDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                                          transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                                           transition: 'transform 0.2s ease'
                                         }}
-                                        aria-label="Toggle Bangles Subtypes"
+                                        aria-label={isBangles ? 'Toggle Bangles Subtypes' : 'Toggle Tikka Subtypes'}
                                       >
                                         <svg width="12" height="7" viewBox="0 0 12 7" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-black">
                                           <path d="M1 1L6 6L11 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                         </svg>
                                       </button>
                                     </div>
-                                    {banglesDropdownOpen && (
+                                    {isOpen && (
                                       <div className="pl-6 flex flex-col gap-3 py-1">
                                         {['GOLD', 'AD'].map((sub) => (
                                           <FilterCheckbox
                                             key={sub}
                                             label={sub}
-                                            isChecked={localFilters.BangleSubtype?.includes(sub)}
-                                            onChange={() => handleCheckboxChange('BangleSubtype', sub)}
+                                            isChecked={localFilters[subtypeKey]?.includes(sub)}
+                                            onChange={() => handleCheckboxChange(subtypeKey, sub)}
                                           />
                                         ))}
                                       </div>
