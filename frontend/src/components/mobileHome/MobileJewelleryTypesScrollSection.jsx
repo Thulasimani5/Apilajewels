@@ -18,7 +18,7 @@ const MobileJewelleryTypesScrollSection = () => {
       </h2>
       <div
         className="flex gap-[7px] overflow-x-auto snap-x snap-mandatory hide-scrollbar mt-[20px]"
-        style={{ paddingLeft: '11px', paddingRight: '11px' }}
+        style={{ paddingLeft: '6px', paddingRight: '6px', scrollPaddingLeft: '6px', scrollPaddingRight: '6px' }}
       >
         {JEWELLERY_TYPES_CAROUSEL.map((card) => (
           <Link

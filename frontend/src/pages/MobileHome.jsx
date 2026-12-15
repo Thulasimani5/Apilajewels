@@ -8,6 +8,7 @@ import API_BASE_URL from '../config/api';
 import MobileHeroSection from '../components/mobileHome/MobileHeroSection';
 import MobileMainJewelleryTypesSection from '../components/mobileHome/MobileMainJewelleryTypesSection';
 import MobileJewelleryTypesScrollSection from '../components/mobileHome/MobileJewelleryTypesScrollSection';
+import MobileAccessoriesSection from '../components/mobileHome/MobileAccessoriesSection';
 import MobileOccasionSection from '../components/mobileHome/MobileOccasionSection';
 import MobileTrendingSection from '../components/mobileHome/MobileTrendingSection';
 import JewelleryToOwnBanner from '../components/JewelleryToOwnBanner';
@@ -79,6 +80,7 @@ const Home = () => {
         <MobileHeroSection />
         <MobileMainJewelleryTypesSection />
         <MobileJewelleryTypesScrollSection />
+        <MobileAccessoriesSection />
         <MobileOccasionSection />
         <MobileTrendingSection trending={trending} trendingLoading={trendingLoading} />
         <JewelleryToOwnBanner />
